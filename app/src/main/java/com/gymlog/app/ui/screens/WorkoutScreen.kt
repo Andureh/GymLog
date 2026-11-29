@@ -328,6 +328,7 @@ fun WorkoutScreen(nav: NavController, workoutId: Long) {
                             e.exercise.type, e.exercise.equipment, it, lbs,
                             targetReps = routineTargets[e.exercise.id], plateIncrement = plateInc,
                             ladder = dumbbellLadderKg(gymState, e.exercise),
+                            muscle = e.exercise.muscle,
                         )
                     }
                 } else null

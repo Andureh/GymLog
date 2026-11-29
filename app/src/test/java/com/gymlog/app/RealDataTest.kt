@@ -37,14 +37,32 @@ class RealDataTest {
 
         val kinds = mutableMapOf<SuggestKind, Int>()
         var wrongDeloads = 0
+        var upCount = 0; var actualUps = 0; var repErrN = 0
+        var suggestedJump = 0.0; var actualJump = 0.0; var repErr = 0.0
         for ((exId, rows) in rowsByExercise) {
             val ex = exercises.getValue(exId)
             if (ex.getString("type") != ExerciseType.WEIGHT_REPS.name) continue
             val sessions = buildSessions(rows.sortedBy { it.startTime })
             for (i in 1 until sessions.size) {
                 val history = sessions.subList(0, i)
-                val s = suggestNext(ExerciseType.WEIGHT_REPS, ex.getString("equipment"), history, false, now = sessions[i].date) ?: continue
+                val s = suggestNext(
+                    ExerciseType.WEIGHT_REPS, ex.getString("equipment"), history, false, now = sessions[i].date,
+                    muscle = ex.getString("muscle"),
+                ) ?: continue
                 kinds[s.kind] = (kinds[s.kind] ?: 0) + 1
+                // Qualidade das subidas: quanto subiste de facto e quão perto ficaram as reps sugeridas
+                if (s.kind == SuggestKind.UP) {
+                    val lastTop = history.last().sets.maxOf { it.weight }
+                    val next = sessions[i]
+                    val nextTop = next.sets.maxOf { it.weight }
+                    upCount++
+                    suggestedJump += (s.weight - lastTop) / lastTop
+                    if (nextTop > lastTop + 1e-6) { actualUps++; actualJump += (nextTop - lastTop) / lastTop }
+                    if (kotlin.math.abs(nextTop - s.weight) <= 0.35) {
+                        val reps = next.sets.filter { it.weight >= nextTop - 1e-6 }.map { it.reps }.average()
+                        repErr += kotlin.math.abs(reps - s.reps); repErrN++
+                    }
+                }
                 // Nunca pedir para aliviar logo a seguir a uma sessão em que melhoraste
                 if (s.kind == SuggestKind.DELOAD && history.size >= 2) {
                     val a = history[history.size - 2]
@@ -61,7 +79,22 @@ class RealDataTest {
                 }
             }
         }
+        // Próxima subida em cada exercício: aumento proporcional vs um só degrau
+        for ((exId, rows) in rowsByExercise) {
+            val ex = exercises.getValue(exId)
+            if (ex.getString("type") != ExerciseType.WEIGHT_REPS.name) continue
+            val sessions = buildSessions(rows.sortedBy { it.startTime })
+            val tops = sessions.map { ss -> ss.sets.maxOf { it.weight } }
+            val top = tops.last()
+            if (top <= 0 || sessions.size < 3) continue
+            val step = com.gymlog.app.domain.learnIncrement(tops, com.gymlog.app.domain.weightIncrement(ex.getString("equipment"), false))
+            val prop = com.gymlog.app.domain.nextWeight(top, step, com.gymlog.app.domain.targetJumpPct(ex.getString("muscle")), null)
+            println("  %-34s %6.1f kg: degrau %.2f → um degrau %.1f | proporcional %.1f (+%.1f%%)".format(
+                ex.getString("name").take(34), top, step, top + step, prop, 100 * (prop - top) / top))
+        }
         println("Sugestões no histórico real: $kinds")
+        println("Subidas: salto sugerido médio %.1f%%, salto que fizeste quando subiste %.1f%%, usaste o peso sugerido %d vezes, erro médio de reps %.2f".format(
+            100 * suggestedJump / upCount, 100 * actualJump / actualUps, repErrN, repErr / repErrN))
         assertEquals("Alívios sugeridos depois de uma sessão melhor", 0, wrongDeloads)
     }
 }

@@ -23,6 +23,27 @@ private const val EPS = 1e-6
 /** Quando o salto de peso é grande, quantas repetições a mais (acima da gama) se pedem antes de subir. */
 const val MAX_EXTRA_REPS = 6
 
+private val LOWER_BODY = setOf("quads", "hamstrings", "glutes", "calves", "adductors")
+
+/**
+ * Aumento-alvo em % do peso atual: ~5% nas pernas e glúteos (cargas grandes), ~2,5% no resto.
+ * Ex.: leg press a 200 kg → +10 kg; supino a 80 kg → +2,5 kg.
+ */
+fun targetJumpPct(muscle: String?): Double = if (muscle in LOWER_BODY) 0.05 else 0.025
+
+/**
+ * Próximo peso a sugerir: o aumento-alvo ([targetJumpPct]) arredondado a um número inteiro de degraus
+ * ([step]), no mínimo um degrau; com [ladder] (ex.: halteres), o primeiro peso possível que chega ao alvo.
+ */
+fun nextWeight(top: Double, step: Double, pct: Double, ladder: List<Double>?): Double {
+    ladder?.let { l ->
+        l.firstOrNull { it >= top * (1 + pct) - 0.05 }?.let { return it }
+        l.firstOrNull { it > top + 0.05 }?.let { return it }
+    }
+    val steps = max(1, ((top * pct) / step).roundToInt())
+    return roundWeight(top + steps * step)
+}
+
 /** Incremento por defeito em kg (2,5 kg barra/máquinas, 2 kg halteres; 5 lb em libras). */
 fun weightIncrement(equipment: String, lbs: Boolean): Double = when {
     lbs -> 5 / KG_TO_LB
@@ -48,12 +69,21 @@ private fun Perf.betterThan(other: Perf) =
     top > other.top + EPS || (abs(top - other.top) <= EPS && avgReps > other.avgReps + 0.3)
 
 /**
- * Degrau de peso aprendido com o histórico do exercício: a menor diferença entre os pesos que já usaste
- * (ex.: máquinas que sobem 2,25 kg). Sem histórico suficiente usa [fallback].
+ * Degrau de peso aprendido com o histórico do exercício (ex.: máquinas que sobem 2,25 kg).
+ * Junta as diferenças parecidas entre pesos usados (os arredondamentos de kg/lb dão 2,2 / 2,3) e usa o
+ * grupo mais pequeno que se repete, para um registo isolado (ex.: 44 → 44,5 kg) não estragar o degrau.
+ * Sem histórico suficiente usa [fallback].
  */
 fun learnIncrement(weights: Collection<Double>, fallback: Double): Double {
     val distinct = weights.map { (it * 100).roundToInt() / 100.0 }.distinct().sorted()
-    return distinct.zipWithNext { a, b -> b - a }.filter { it >= 0.45 }.minOrNull() ?: fallback
+    val diffs = distinct.zipWithNext { a, b -> b - a }.filter { it >= 0.45 }.sorted()
+    if (diffs.isEmpty()) return fallback
+    // Grupos de diferenças que distam no máximo 0,25 kg entre si
+    val groups = mutableListOf(mutableListOf(diffs.first()))
+    for (d in diffs.drop(1)) if (d - groups.last().last() <= 0.25) groups.last().add(d) else groups.add(mutableListOf(d))
+    val group = groups.firstOrNull { it.size >= 2 } ?: groups.first()
+    val median = group[group.size / 2]
+    return (median * 20).roundToInt() / 20.0
 }
 
 /** Arredonda sugestões de peso: múltiplos de 0,25 kg ficam exatos, o resto a 0,1 kg. */
@@ -85,8 +115,8 @@ private fun repRange(perfs: List<Perf>, targetReps: Int?): Pair<Int, Int> {
 /**
  * Sugestão de progressão dupla a partir das sessões anteriores ([history] por ordem cronológica):
  * 1. Pausa de mais de [BREAK_DAYS] dias → retoma com o peso e as repetições da última vez.
- * 2. Todas as séries com o peso de topo chegaram ao limite da gama → sobe para o peso seguinte
- *    (o próximo halter que existe, se houver [ladder]); as repetições para o peso novo são estimadas
+ * 2. Todas as séries com o peso de topo chegaram ao limite da gama → sobe o peso cerca de 2,5% (5% nas
+ *    pernas, ver [targetJumpPct]), arredondado ao degrau do exercício ou ao próximo halter que existe; as repetições para o peso novo são estimadas
  *    pelo teu 1RM (fórmula de Epley). Se o salto for grande (ex.: halteres de 10 → 12 kg), o limite da
  *    gama sobe até [MAX_EXTRA_REPS] repetições: só se sobe quando, no peso novo, ainda dá para fazer o
  *    mínimo da gama.
@@ -96,7 +126,8 @@ private fun repRange(perfs: List<Perf>, targetReps: Int?): Pair<Int, Int> {
  * 4. Caso contrário → mesmo peso, mais uma repetição.
  *
  * [targetReps]: repetições objetivo da rotina; [plateIncrement]: degrau dos discos do ginásio;
- * [ladder]: pesos possíveis (kg, como se registam), ex.: os halteres do ginásio.
+ * [ladder]: pesos possíveis (kg, como se registam), ex.: os halteres do ginásio; [muscle]: grupo muscular
+ * (define o aumento-alvo).
  */
 fun suggestNext(
     type: ExerciseType,
@@ -107,6 +138,7 @@ fun suggestNext(
     now: Long = System.currentTimeMillis(),
     plateIncrement: Double? = null,
     ladder: List<Double>? = null,
+    muscle: String? = null,
 ): Suggestion? {
     val lastSession = history.lastOrNull() ?: return null
     val afterBreak = now - lastSession.date > BREAK_DAYS * DAY
@@ -129,13 +161,14 @@ fun suggestNext(
             val last = perfs.lastOrNull() ?: return null
             val top = last.top
             val minReps = last.minReps
-            val inc = learnIncrement(perfs.map { it.top }, plateIncrement ?: weightIncrement(equipment, lbs))
+            // Com barra, o degrau vem dos discos do ginásio (sabemos o que é possível); senão do histórico
+            val inc = plateIncrement ?: learnIncrement(perfs.map { it.top }, weightIncrement(equipment, lbs))
             val (lower, upper) = repRange(perfs, targetReps)
 
             if (afterBreak) return Suggestion(SuggestKind.RESUME, top, minReps)
 
-            // Próximo peso: o seguinte que existe (halteres do ginásio) ou + o degrau
-            val next = ladder?.firstOrNull { it > top + 0.05 } ?: roundWeight(top + inc)
+            // Próximo peso: aumento proporcional ao peso, arredondado ao degrau / halteres que existem
+            val next = nextWeight(top, inc, targetJumpPct(muscle), ladder)
             // Repetições precisas no peso atual para, no peso novo, ainda fazer o mínimo da gama
             val needed = ceil(30 * (e1rm(next, lower) / top - 1) - 1e-9).toInt()
             val effUpper = if (upper <= 5) upper else needed.coerceIn(upper, upper + MAX_EXTRA_REPS)

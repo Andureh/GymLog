@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.9
+- **Weight increases scale with the weight**: suggestions aim for about +5% on legs and glutes and +2.5% elsewhere, rounded to a whole number of the exercise's weight steps (at least one), or to the next dumbbell your gym has. E.g. leg press at 200 kg → 210 kg instead of 205 kg; bench press at 80 kg → 82.5 kg.
+- **More reliable weight steps**: steps learned from your history ignore one-off oddities (e.g. a single 44 → 44.5 kg entry no longer makes the step 0.5 kg) and merge kg/lb rounding differences (2.2 / 2.3 kg → one step).
+- Barbell, EZ-bar and Smith exercises always use the step allowed by your gym's plates.
+
 ## 1.8
 - **Dumbbells per gym**: each gym has its list of available dumbbells (defaults 1–10 kg in 1 kg steps, then 12, 14, 16…; editable). Suggestions for dumbbell exercises only propose weights you can actually make (e.g. 2 × 10 kg → 2 × 12 kg, never 2 × 11 kg).
 - **Logged weight per exercise**: choose whether you log the weight of one dumbbell or the total of both (⋮ → Logged weight), with a default in **Gyms & plates**. Suggestions show the weight of each dumbbell, e.g. "24 kg (2 × 12 kg)". Single-dumbbell exercises (one-arm row, concentration curl, goblet squat…) default to one dumbbell.

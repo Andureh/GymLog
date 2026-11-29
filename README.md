@@ -32,7 +32,7 @@ A free Android app to log your gym workouts and track your progress, inspired by
 
 ### Optional helpers
 Each one can be switched on or off in **Profile → Training helpers**.
-- 💡 **Progression suggestions**: proposes the next weight and reps based on your previous sessions — double progression with weight steps learned from your history or your gym's plates and dumbbells, extra reps before big jumps, a fresh start after long breaks, and a ~10% deload only when you've genuinely stalled.
+- 💡 **Progression suggestions**: proposes the next weight and reps based on your previous sessions — double progression with weight increases proportional to the load (~5% legs, ~2.5% elsewhere) rounded to the steps learned from your history or allowed by your gym's plates and dumbbells, extra reps before big jumps, a fresh start after long breaks, and a ~10% deload only when you've genuinely stalled.
 - 🤖 **AI coach (Google Gemini)**: chat with a coach that sees your training history and can analyse workouts. Uses your own free API key (see below). **Off by default.**
 
 ### Data

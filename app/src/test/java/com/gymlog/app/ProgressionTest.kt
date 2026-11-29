@@ -124,6 +124,10 @@ class ProgressionTest {
     @Test fun learnsMachineIncrement() {
         assertEquals(2.25, learnIncrement(listOf(27.0, 29.25, 31.5, 33.75), 2.5), 1e-9)
         assertEquals(2.5, learnIncrement(listOf(40.0), 2.5), 1e-9)
+        // Um registo isolado (44 → 44,5) não define o degrau; o que se repete é 2,5
+        assertEquals(2.5, learnIncrement(listOf(44.0, 44.5, 47.0, 49.5), 1.0), 1e-9)
+        // Arredondamentos de libras (2,0 / 2,2 / 2,3) juntam-se num só degrau
+        assertEquals(2.2, learnIncrement(listOf(51.8, 53.8, 56.0, 58.3), 2.5), 1e-9)
         val rows = session(1, 29.25 to 12) + session(5, 31.5 to 12) + session(9, 33.75 to 12, 33.75 to 12)
         val s = suggest(rows, equipment = "machine")
         assertEquals(36.0, s.weight, 1e-9)
@@ -219,5 +223,21 @@ class ProgressionTest {
         val one = both.copy(dumbbellSum = true, dumbbellCounts = mapOf(7L to 1))
         assertEquals(1, dumbbellMultiplier(one, lateral))
         assertEquals(both, GymStore.fromJson(GymStore.toJson(both)))
+    }
+
+    /** Aumento proporcional ao peso: leg press a 200 kg sobe ~5%, supino a 80 kg ~2,5%. */
+    @Test fun proportionalIncrease() {
+        assertEquals(210.0, com.gymlog.app.domain.nextWeight(200.0, 2.5, com.gymlog.app.domain.targetJumpPct("quads"), null), 1e-9)
+        assertEquals(82.5, com.gymlog.app.domain.nextWeight(80.0, 2.5, com.gymlog.app.domain.targetJumpPct("chest"), null), 1e-9)
+        // Nunca menos de um degrau
+        assertEquals(22.5, com.gymlog.app.domain.nextWeight(20.0, 2.5, 0.025, null), 1e-9)
+        // Com halteres, o primeiro halter que chega ao alvo
+        assertEquals(24.0, com.gymlog.app.domain.nextWeight(20.0, 2.0, 0.025, sumLadder), 1e-9)
+        val rows = session(1, 200.0 to 12, 200.0 to 12, 200.0 to 12)
+        val s = suggestNext(
+            ExerciseType.WEIGHT_REPS, "machine", buildSessions(rows), false, now = 4 * day, muscle = "quads",
+        )!!
+        assertEquals(SuggestKind.UP, s.kind)
+        assertEquals(210.0, s.weight, 1e-9)
     }
 }
