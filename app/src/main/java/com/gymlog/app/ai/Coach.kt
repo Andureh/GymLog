@@ -53,7 +53,12 @@ class Coach(private val repo: Repository, private val settings: Settings, privat
                 if (cfg.aiKey.isBlank()) throw GeminiException(GeminiException.Kind.KEY, "")
                 val workouts = repo.finishedWorkouts().first()
                 val weights = repo.bodyWeights().first()
-                val system = systemPrompt(s, cfg.useLbs, buildTrainingContext(workouts, weights, s, cfg.useLbs, focusWorkoutId))
+                val measurements = repo.measurements().first()
+                val customs = repo.measurementTypes().first()
+                val system = systemPrompt(
+                    s, cfg.useLbs,
+                    buildTrainingContext(workouts, weights, s, cfg.useLbs, focusWorkoutId, measurements, customs),
+                )
                 val turns = _messages.value.filter { !it.isError }.takeLast(20).map { Gemini.Turn(it.fromUser, it.text) }
                 Message(false, generateWithModel(cfg.aiKey, system, turns))
             } catch (e: GeminiException) {
@@ -129,6 +134,8 @@ fun buildTrainingContext(
     s: Strings,
     lbs: Boolean,
     focusWorkoutId: Long?,
+    measurements: List<com.gymlog.app.data.Measurement> = emptyList(),
+    measurementTypes: List<com.gymlog.app.data.MeasurementType> = emptyList(),
 ): String = buildString {
     val u = unitLabel(lbs)
     fun w(kg: Double) = fmtNum(toDisplayWeight(kg, lbs), 1)
@@ -157,6 +164,28 @@ fun buildTrainingContext(
     }
 
     appendLine("Today: ${d(System.currentTimeMillis())}. Weight unit: $u.")
+
+    if (weights.isNotEmpty()) {
+        val last = weights.first()
+        val monthAgo = weights.firstOrNull { it.date <= last.date - 30L * 86_400_000 }
+        append("Body weight: ${w(last.weightKg)} $u on ${d(last.date)}")
+        monthAgo?.let { append(" (was ${w(it.weightKg)} $u on ${d(it.date)})") }
+        appendLine()
+    }
+
+    // Medições do corpo: último valor de cada medida e o primeiro registo, para ver a evolução
+    if (measurements.isNotEmpty()) {
+        val parts = measurements.groupBy { it.type }.map { (type, list) ->
+            val percent = com.gymlog.app.domain.isPercentMeasurement(type, measurementTypes)
+            val name = com.gymlog.app.domain.measurementLabel(type, measurementTypes, s)
+            val last = list.maxBy { it.date }
+            val first = list.minBy { it.date }
+            val fmt = { v: Double -> com.gymlog.app.domain.fmtMeasurement(v, percent, lbs) }
+            "$name ${fmt(last.value)} on ${d(last.date)}" + if (first.id != last.id) " (first ${fmt(first.value)} on ${d(first.date)})" else ""
+        }
+        appendLine("Body measurements: " + parts.joinToString("; "))
+    }
+
     if (workouts.isEmpty()) {
         appendLine("No workouts logged yet.")
         return@buildString
@@ -170,14 +199,6 @@ fun buildTrainingContext(
     val byWeek = workouts.groupBy { weekOf(it.workout.startTime) }
     appendLine("Workouts per week (oldest→newest, last 8 weeks): " +
         (7 downTo 0).joinToString(", ") { byWeek[thisWeek.minusWeeks(it.toLong())]?.size?.toString() ?: "0" })
-
-    if (weights.isNotEmpty()) {
-        val last = weights.first()
-        val monthAgo = weights.firstOrNull { it.date <= last.date - 30L * 86_400_000 }
-        append("Body weight: ${w(last.weightKg)} $u on ${d(last.date)}")
-        monthAgo?.let { append(" (was ${w(it.weightKg)} $u on ${d(it.date)})") }
-        appendLine()
-    }
 
     focusWorkoutId?.let { id ->
         workouts.find { it.workout.id == id }?.let {

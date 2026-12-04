@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.10
+- **Body measurements** (Profile → Measurements): waist, hips, chest, shoulders, neck, arms (left/right), forearm, thighs (left/right), calf and body fat %, plus your own custom measurements (length or percentage).
+- Log several measurements at once for any date (fill in only the ones you measured; the last value is shown as a hint).
+- Each measurement has a chart with 1M / 3M / 6M / 1Y / All, the change since the first entry and the list of entries.
+- cm or inches, following the kg/lb setting. Included in backups and visible to the AI coach.
+- Fix: the AI coach's training summary left out body weight when no workouts were logged yet.
+- Database version 5 (automatic migration).
+
 ## 1.9
 - **Weight increases scale with the weight**: suggestions aim for about +5% on legs and glutes and +2.5% elsewhere, rounded to a whole number of the exercise's weight steps (at least one), or to the next dumbbell your gym has. E.g. leg press at 200 kg → 210 kg instead of 205 kg; bench press at 80 kg → 82.5 kg.
 - **More reliable weight steps**: steps learned from your history ignore one-off oddities (e.g. a single 44 → 44.5 kg entry no longer makes the step 0.5 kg) and merge kg/lb rounding differences (2.2 / 2.3 kg → one step).

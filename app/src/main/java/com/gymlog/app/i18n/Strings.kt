@@ -364,6 +364,33 @@ abstract class Strings {
     abstract val bothDumbbells: String
     abstract val bothDumbbellsDesc: String
 
+    // ---------- Medições ----------
+    abstract val mWaist: String
+    abstract val mHips: String
+    abstract val mChest: String
+    abstract val mShoulders: String
+    abstract val mNeck: String
+    abstract val mArmLeft: String
+    abstract val mArmRight: String
+    abstract val mForearm: String
+    abstract val mThighLeft: String
+    abstract val mThighRight: String
+    abstract val mCalf: String
+    abstract val mBodyFat: String
+    abstract val measurements: String
+    abstract val measurementsDesc: String
+    abstract val logMeasurements: String
+    abstract val measurementsEmpty: String
+    abstract val measurementsHint: String
+    abstract val date: String
+    abstract val newMeasurement: String
+    abstract val measurementName: String
+    abstract val lengthUnit: String
+    abstract val percentUnit: String
+    abstract val deleteMeasurementTitle: String
+    abstract fun deleteMeasurementText(name: String): String
+    abstract fun sinceFirst(value: String, date: String): String
+
     // ---------- Derivados ----------
     fun exerciseType(t: ExerciseType) = when (t) {
         ExerciseType.WEIGHT_REPS -> typeWeightReps
@@ -389,6 +416,23 @@ abstract class Strings {
     /** Ex.: "+1 / −2 exercícios" (diferença de exercícios em relação à sessão anterior). */
     fun exercisesDiff(added: Int, removed: Int): String =
         listOfNotNull(if (added > 0) "+$added" else null, if (removed > 0) "−$removed" else null).joinToString(" / ") + " " + exercisesWord
+
+    /** Nome de uma medida incluída (as personalizadas usam o nome que lhes deste). */
+    fun measurementName(key: String): String = when (key) {
+        "waist" -> mWaist
+        "hips" -> mHips
+        "chest" -> mChest
+        "shoulders" -> mShoulders
+        "neck" -> mNeck
+        "arm_left" -> mArmLeft
+        "arm_right" -> mArmRight
+        "forearm" -> mForearm
+        "thigh_left" -> mThighLeft
+        "thigh_right" -> mThighRight
+        "calf" -> mCalf
+        "body_fat" -> mBodyFat
+        else -> key
+    }
 
     fun muscle(key: String) = Catalog.muscle(key, col)
     fun equipment(key: String) = Catalog.equipment(key, col)

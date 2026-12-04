@@ -47,6 +47,12 @@ object Backup {
         root.put("bodyWeights", arr(d.bodyWeights()) {
             JSONObject().put("id", it.id).put("date", it.date).put("weightKg", it.weightKg)
         })
+        root.put("measurements", arr(d.measurements()) {
+            JSONObject().put("id", it.id).put("date", it.date).put("type", it.type).put("value", it.value)
+        })
+        root.put("measurementTypes", arr(d.measurementTypes()) {
+            JSONObject().put("id", it.id).put("name", it.name).put("percent", it.percent)
+        })
         gyms?.let { root.put("gyms", GymStore.toJson(it.current)) }
         return root.toString()
     }
@@ -110,10 +116,18 @@ object Backup {
             BodyWeight(id = it.getLong("id"), date = it.getLong("date"), weightKg = it.getDouble("weightKg"))
         }
 
+        val measurements = objs(root, "measurements").map {
+            Measurement(id = it.getLong("id"), date = it.getLong("date"), type = it.getString("type"), value = it.getDouble("value"))
+        }
+        val measurementTypes = objs(root, "measurementTypes").map {
+            MeasurementType(id = it.getLong("id"), name = it.getString("name"), percent = it.optBoolean("percent"))
+        }
+
         val d = db.backupDao()
         db.withTransaction {
             d.clearSets(); d.clearWorkoutExercises(); d.clearWorkouts()
             d.clearRoutineExercises(); d.clearRoutines(); d.clearBodyWeights(); d.clearExercises()
+            d.clearMeasurements(); d.clearMeasurementTypes()
             // As rotinas entram antes dos treinos (os treinos podem apontar para uma rotina)
             val routineIds = routines.map { it.id }.toSet()
             d.insertExercises(exercises)
@@ -123,6 +137,8 @@ object Backup {
             d.insertWorkoutExercises(wes)
             d.insertSets(sets)
             d.insertBodyWeights(bws)
+            d.insertMeasurementTypes(measurementTypes)
+            d.insertMeasurements(measurements)
         }
         root.optJSONObject("gyms")?.let { g -> runCatching { GymStore.fromJson(g) }.getOrNull()?.let { gyms?.replaceAll(it) } }
     }

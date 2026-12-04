@@ -29,6 +29,7 @@ A free Android app to log your gym workouts and track your progress, inspired by
 - Unlimited history, grouped by month.
 - Statistics: workouts and volume per week, sets per muscle group, weekly training streak.
 - Body weight log with chart.
+- **Body measurements** (waist, arms, thighs, body fat % and custom ones) with a chart for each, in cm or inches.
 
 ### Optional helpers
 Each one can be switched on or off in **Profile → Training helpers**.

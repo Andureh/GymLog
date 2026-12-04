@@ -57,6 +57,8 @@ import com.gymlog.app.ui.screens.CoachScreen
 import com.gymlog.app.ui.screens.ExerciseDetailScreen
 import com.gymlog.app.ui.screens.ExercisesScreen
 import com.gymlog.app.ui.screens.GymsScreen
+import com.gymlog.app.ui.screens.MeasurementDetailScreen
+import com.gymlog.app.ui.screens.MeasurementsScreen
 import com.gymlog.app.ui.screens.HistoryScreen
 import com.gymlog.app.ui.screens.HomeScreen
 import com.gymlog.app.ui.screens.ProfileScreen
@@ -131,6 +133,10 @@ fun AppRoot() {
             }
             composable("bodyweight") { BodyWeightScreen(nav) }
             composable("gyms") { GymsScreen(nav) }
+            composable("measurements") { MeasurementsScreen(nav) }
+            composable("measurement/{type}", listOf(navArgument("type") { type = NavType.StringType })) {
+                MeasurementDetailScreen(nav, it.arguments?.getString("type").orEmpty())
+            }
             composable(
                 "routineProgress?key={key}",
                 listOf(navArgument("key") { type = NavType.StringType; defaultValue = "" }),

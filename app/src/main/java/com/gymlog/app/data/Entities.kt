@@ -116,6 +116,26 @@ data class BodyWeight(
     val weightKg: Double,
 )
 
+/**
+ * Uma medição do corpo. [type] é a chave de uma medida incluída (ex.: "waist") ou "custom:<id>";
+ * [value] em centímetros (ou em % para a gordura corporal e medidas em percentagem).
+ */
+@Entity(tableName = "measurements", indices = [Index(value = ["type", "date"])])
+data class Measurement(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val date: Long,
+    val type: String,
+    val value: Double,
+)
+
+/** Medida criada pelo utilizador; [percent] = medida em % (senão, comprimento em cm). */
+@Entity(tableName = "measurement_types")
+data class MeasurementType(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val name: String,
+    val percent: Boolean = false,
+)
+
 // ---------- Relações ----------
 
 data class WorkoutExerciseFull(

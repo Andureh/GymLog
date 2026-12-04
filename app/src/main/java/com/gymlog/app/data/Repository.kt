@@ -15,6 +15,7 @@ class Repository(private val db: AppDatabase, private val settings: Settings) {
     private val wDao = db.workoutDao()
     private val rDao = db.routineDao()
     private val bwDao = db.bodyWeightDao()
+    private val mDao = db.measurementDao()
 
     // ---------- Exercícios ----------
 
@@ -255,4 +256,22 @@ class Repository(private val db: AppDatabase, private val settings: Settings) {
     fun bodyWeights(): Flow<List<BodyWeight>> = bwDao.all()
     suspend fun addBodyWeight(date: Long, kg: Double) = bwDao.insert(BodyWeight(date = date, weightKg = kg))
     suspend fun deleteBodyWeight(id: Long) = bwDao.delete(id)
+
+    // ---------- Medições ----------
+
+    fun measurements(): Flow<List<Measurement>> = mDao.all()
+    fun measurementTypes(): Flow<List<MeasurementType>> = mDao.types()
+
+    /** Guarda as medidas preenchidas num dia ([values]: chave da medida → valor em cm ou %). */
+    suspend fun addMeasurements(date: Long, values: Map<String, Double>) =
+        mDao.insertAll(values.filterValues { it > 0 }.map { (type, v) -> Measurement(date = date, type = type, value = v) })
+
+    suspend fun deleteMeasurement(id: Long) = mDao.delete(id)
+    suspend fun addMeasurementType(name: String, percent: Boolean): Long = mDao.insertType(MeasurementType(name = name, percent = percent))
+
+    /** Elimina uma medida personalizada e todos os seus registos. */
+    suspend fun deleteMeasurementType(id: Long) = db.withTransaction {
+        mDao.deleteByType("custom:$id")
+        mDao.deleteType(id)
+    }
 }

@@ -208,6 +208,30 @@ interface BodyWeightDao {
 }
 
 @Dao
+interface MeasurementDao {
+    @Query("SELECT * FROM measurements ORDER BY date DESC")
+    fun all(): Flow<List<Measurement>>
+
+    @Insert
+    suspend fun insertAll(list: List<Measurement>)
+
+    @Query("DELETE FROM measurements WHERE id = :id")
+    suspend fun delete(id: Long)
+
+    @Query("DELETE FROM measurements WHERE type = :type")
+    suspend fun deleteByType(type: String)
+
+    @Query("SELECT * FROM measurement_types ORDER BY name COLLATE NOCASE")
+    fun types(): Flow<List<MeasurementType>>
+
+    @Insert
+    suspend fun insertType(t: MeasurementType): Long
+
+    @Query("DELETE FROM measurement_types WHERE id = :id")
+    suspend fun deleteType(id: Long)
+}
+
+@Dao
 interface BackupDao {
     @Query("SELECT * FROM exercises") suspend fun exercises(): List<Exercise>
     @Query("SELECT * FROM workouts") suspend fun workouts(): List<Workout>
@@ -216,6 +240,8 @@ interface BackupDao {
     @Query("SELECT * FROM routines") suspend fun routines(): List<Routine>
     @Query("SELECT * FROM routine_exercises") suspend fun routineExercises(): List<RoutineExercise>
     @Query("SELECT * FROM body_weights") suspend fun bodyWeights(): List<BodyWeight>
+    @Query("SELECT * FROM measurements") suspend fun measurements(): List<Measurement>
+    @Query("SELECT * FROM measurement_types") suspend fun measurementTypes(): List<MeasurementType>
 
     @Insert suspend fun insertExercises(l: List<Exercise>)
     @Insert suspend fun insertWorkouts(l: List<Workout>)
@@ -224,6 +250,8 @@ interface BackupDao {
     @Insert suspend fun insertRoutines(l: List<Routine>)
     @Insert suspend fun insertRoutineExercises(l: List<RoutineExercise>)
     @Insert suspend fun insertBodyWeights(l: List<BodyWeight>)
+    @Insert suspend fun insertMeasurements(l: List<Measurement>)
+    @Insert suspend fun insertMeasurementTypes(l: List<MeasurementType>)
 
     @Query("DELETE FROM sets") suspend fun clearSets()
     @Query("DELETE FROM workout_exercises") suspend fun clearWorkoutExercises()
@@ -232,4 +260,6 @@ interface BackupDao {
     @Query("DELETE FROM routines") suspend fun clearRoutines()
     @Query("DELETE FROM exercises") suspend fun clearExercises()
     @Query("DELETE FROM body_weights") suspend fun clearBodyWeights()
+    @Query("DELETE FROM measurements") suspend fun clearMeasurements()
+    @Query("DELETE FROM measurement_types") suspend fun clearMeasurementTypes()
 }
