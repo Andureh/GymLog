@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.11
+- **Health reference** card in Measurements and Body weight (on by default; can be turned off in Profile → Body, and BMI can be hidden separately):
+  - **Waist-to-height ratio** (adult reference, same for men and women): your value, whether it's within the recommended range (below 0.5) and the recommended waist for your height.
+  - **BMI** (WHO adult ranges): your value, where it falls and the healthy weight range for your height, with a note that BMI doesn't tell muscle from fat.
+  - Neutral wording and colours; general references, not a diagnosis.
+- Height setting (cm or inches); the AI coach also sees it.
+
 ## 1.10
 - **Body measurements** (Profile → Measurements): waist, hips, chest, shoulders, neck, arms (left/right), forearm, thighs (left/right), calf and body fat %, plus your own custom measurements (length or percentage).
 - Log several measurements at once for any date (fill in only the ones you measured; the last value is shown as a hint).

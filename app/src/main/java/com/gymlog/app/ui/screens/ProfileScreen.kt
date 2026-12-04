@@ -21,6 +21,10 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Straighten
+import androidx.compose.material.icons.filled.HealthAndSafety
+import androidx.compose.material.icons.filled.Height
+import com.gymlog.app.ui.components.HeightDialog
+import com.gymlog.app.ui.components.fmtHeight
 import androidx.compose.material.icons.filled.Calculate
 import androidx.compose.material.icons.filled.FitnessCenter
 import androidx.compose.material.icons.filled.ShowChart
@@ -153,6 +157,7 @@ fun ProfileScreen(nav: NavController) {
     var pendingImport by remember { mutableStateOf<android.net.Uri?>(null) }
     var langDialog by remember { mutableStateOf(false) }
     var plateCalc by remember { mutableStateOf(false) }
+    var heightDialog by remember { mutableStateOf(false) }
     var keyDialog by remember { mutableStateOf(false) }
     var modelDialog by remember { mutableStateOf(false) }
     var testResult by remember { mutableStateOf<String?>(null) }
@@ -275,6 +280,28 @@ fun ProfileScreen(nav: NavController) {
                     trailing = { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null) },
                     onClick = { nav.navigate("measurements") },
                 )
+                SettingRow(
+                    icon = { Icon(Icons.Default.HealthAndSafety, null) },
+                    title = s.healthRefs,
+                    subtitle = s.healthRefsDesc,
+                    trailing = { Switch(settings.healthRefs, { v -> app.settings.update { it.copy(healthRefs = v) } }) },
+                    onClick = { app.settings.update { it.copy(healthRefs = !it.healthRefs) } },
+                )
+                if (settings.healthRefs) {
+                    SettingRow(
+                        icon = { Icon(Icons.Default.Height, null) },
+                        title = s.height,
+                        subtitle = if (settings.heightCm > 0) fmtHeight(settings.heightCm, lbs) else s.setHeight,
+                        onClick = { heightDialog = true },
+                    )
+                    SettingRow(
+                        icon = { Icon(Icons.Default.MonitorWeight, null) },
+                        title = s.showBmiSetting,
+                        subtitle = s.bmiTitle,
+                        trailing = { Switch(settings.showBmi, { v -> app.settings.update { it.copy(showBmi = v) } }) },
+                        onClick = { app.settings.update { it.copy(showBmi = !it.showBmi) } },
+                    )
+                }
             }
 
             item { SectionTitle(s.settings) }
@@ -422,7 +449,7 @@ fun ProfileScreen(nav: NavController) {
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                 )
                 Text(
-                    "GymLog 1.10",
+                    "GymLog 1.11",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.fillMaxWidth().padding(16.dp),
@@ -486,6 +513,7 @@ fun ProfileScreen(nav: NavController) {
             onDismiss = { hevyData = null },
         )
     }
+    if (heightDialog) HeightDialog(onDismiss = { heightDialog = false })
     if (plateCalc) {
         PlateCalculatorDialog(
             initialKg = null, exerciseId = null, equipment = "barbell",

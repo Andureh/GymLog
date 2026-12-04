@@ -57,7 +57,7 @@ class Coach(private val repo: Repository, private val settings: Settings, privat
                 val customs = repo.measurementTypes().first()
                 val system = systemPrompt(
                     s, cfg.useLbs,
-                    buildTrainingContext(workouts, weights, s, cfg.useLbs, focusWorkoutId, measurements, customs),
+                    buildTrainingContext(workouts, weights, s, cfg.useLbs, focusWorkoutId, measurements, customs, cfg.heightCm),
                 )
                 val turns = _messages.value.filter { !it.isError }.takeLast(20).map { Gemini.Turn(it.fromUser, it.text) }
                 Message(false, generateWithModel(cfg.aiKey, system, turns))
@@ -136,6 +136,7 @@ fun buildTrainingContext(
     focusWorkoutId: Long?,
     measurements: List<com.gymlog.app.data.Measurement> = emptyList(),
     measurementTypes: List<com.gymlog.app.data.MeasurementType> = emptyList(),
+    heightCm: Double = 0.0,
 ): String = buildString {
     val u = unitLabel(lbs)
     fun w(kg: Double) = fmtNum(toDisplayWeight(kg, lbs), 1)
@@ -164,6 +165,7 @@ fun buildTrainingContext(
     }
 
     appendLine("Today: ${d(System.currentTimeMillis())}. Weight unit: $u.")
+    if (heightCm > 0) appendLine("Height: ${fmtNum(heightCm, 0)} cm.")
 
     if (weights.isNotEmpty()) {
         val last = weights.first()

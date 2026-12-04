@@ -391,6 +391,26 @@ abstract class Strings {
     abstract fun deleteMeasurementText(name: String): String
     abstract fun sinceFirst(value: String, date: String): String
 
+    // ---------- Referências de saúde ----------
+    abstract val healthRefs: String
+    abstract val healthRefsDesc: String
+    abstract val height: String
+    abstract val setHeight: String
+    abstract val whtr: String
+    abstract val bmiTitle: String
+    abstract val showBmiSetting: String
+    abstract val needWaist: String
+    abstract val needWeight: String
+    abstract val whtrNote: String
+    abstract val bmiNote: String
+    abstract val healthDisclaimer: String
+    abstract val refBelow: String
+    abstract val refWithin: String
+    abstract val refAbove: String
+    abstract val refWellAbove: String
+    abstract fun whtrForHeight(height: String, waist: String): String
+    abstract fun bmiForHeight(height: String, lo: String, hi: String): String
+
     // ---------- Derivados ----------
     fun exerciseType(t: ExerciseType) = when (t) {
         ExerciseType.WEIGHT_REPS -> typeWeightReps
@@ -432,6 +452,13 @@ abstract class Strings {
         "calf" -> mCalf
         "body_fat" -> mBodyFat
         else -> key
+    }
+
+    fun refLevel(level: com.gymlog.app.domain.RefLevel) = when (level) {
+        com.gymlog.app.domain.RefLevel.BELOW -> refBelow
+        com.gymlog.app.domain.RefLevel.WITHIN -> refWithin
+        com.gymlog.app.domain.RefLevel.ABOVE -> refAbove
+        com.gymlog.app.domain.RefLevel.WELL_ABOVE -> refWellAbove
     }
 
     fun muscle(key: String) = Catalog.muscle(key, col)

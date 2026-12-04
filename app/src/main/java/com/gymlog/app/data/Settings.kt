@@ -23,6 +23,11 @@ data class AppSettings(
     val aiAutoModel: String = "",
     /** Versão do catálogo de exercícios já sincronizada na base de dados. */
     val catalogVersion: Int = 0,
+    /** Referências de saúde (relação cintura/altura e IMC) nas medições e no peso corporal. */
+    val healthRefs: Boolean = true,
+    val showBmi: Boolean = true,
+    /** Altura em cm (0 = ainda não indicada). */
+    val heightCm: Double = 0.0,
 )
 
 class Settings(ctx: Context) {
@@ -40,6 +45,9 @@ class Settings(ctx: Context) {
             aiModel = prefs.getString("aiModel", "") ?: "",
             aiAutoModel = prefs.getString("aiAutoModel", "") ?: "",
             catalogVersion = prefs.getInt("catalogVersion", 0),
+            healthRefs = prefs.getBoolean("healthRefs", true),
+            showBmi = prefs.getBoolean("showBmi", true),
+            heightCm = prefs.getFloat("heightCm", 0f).toDouble(),
         )
     )
     val flow: StateFlow<AppSettings> = state
@@ -60,6 +68,9 @@ class Settings(ctx: Context) {
             .putString("aiModel", n.aiModel)
             .putString("aiAutoModel", n.aiAutoModel)
             .putInt("catalogVersion", n.catalogVersion)
+            .putBoolean("healthRefs", n.healthRefs)
+            .putBoolean("showBmi", n.showBmi)
+            .putFloat("heightCm", n.heightCm.toFloat())
             .apply()
     }
 }

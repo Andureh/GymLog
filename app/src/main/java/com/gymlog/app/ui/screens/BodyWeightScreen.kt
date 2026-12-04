@@ -50,6 +50,7 @@ import com.gymlog.app.i18n.LocalStrings
 import com.gymlog.app.ui.components.Card
 import com.gymlog.app.ui.components.ChartPoint
 import com.gymlog.app.ui.components.EmptyState
+import com.gymlog.app.ui.components.HealthReferenceCard
 import com.gymlog.app.ui.components.LineChart
 import com.gymlog.app.ui.components.SectionTitle
 import com.gymlog.app.util.fmtDate
@@ -116,6 +117,7 @@ fun BodyWeightScreen(nav: NavController) {
                     )
                 }
             }
+            item { HealthReferenceCard() }
             item { SectionTitle(s.entries) }
             items(list, key = { it.id }) { b ->
                 ListItem(

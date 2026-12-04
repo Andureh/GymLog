@@ -79,6 +79,7 @@ import com.gymlog.app.ui.components.Card
 import com.gymlog.app.ui.components.ChartPoint
 import com.gymlog.app.ui.components.ConfirmDialog
 import com.gymlog.app.ui.components.EmptyState
+import com.gymlog.app.ui.components.HealthReferenceCard
 import com.gymlog.app.ui.components.LineChart
 import com.gymlog.app.ui.components.SectionTitle
 import com.gymlog.app.util.fmtDate
@@ -125,6 +126,7 @@ fun MeasurementsScreen(nav: NavController) {
         },
     ) { pad ->
         LazyColumn(Modifier.padding(pad).fillMaxSize(), contentPadding = PaddingValues(bottom = 96.dp)) {
+            item { HealthReferenceCard() }
             if (all.isEmpty()) item { EmptyState(Icons.Default.Straighten, s.measurements, s.measurementsEmpty) }
             items(keys, key = { it }) { type ->
                 val entries = byType[type].orEmpty()
